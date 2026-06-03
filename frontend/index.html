@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>User Management — Project 3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* ── Reset & Base ────────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #0d0f14;
+    --surface:   #141720;
+    --border:    #1e2330;
+    --accent:    #00e5a0;
+    --accent2:   #5b6af0;
+    --danger:    #ff4d6d;
+    --warn:      #f5a623;
+    --text:      #e8eaf2;
+    --muted:     #5a6080;
+    --card:      #181c28;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  /* ── Header ──────────────────────────────────────── */
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 18px 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface);
+    position: sticky; top: 0; z-index: 100;
+  }
+  header .logo {
+    display: flex; align-items: center; gap: 12px;
+  }
+  header .logo .dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 10px var(--accent);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%,100% { opacity:1; } 50% { opacity:.3; }
+  }
+  header h1 { font-size: 1.1rem; font-weight: 700; letter-spacing: .04em; }
+  header .badge {
+    font-family: 'DM Mono', monospace;
+    font-size: .7rem; color: var(--accent);
+    border: 1px solid var(--accent);
+    padding: 3px 10px; border-radius: 20px;
+    opacity: .8;
+  }
+
+  /* ── Layout ──────────────────────────────────────── */
+  main {
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    gap: 0;
+    min-height: calc(100vh - 61px);
+  }
+
+  /* ── Sidebar (Forms) ─────────────────────────────── */
+  aside {
+    border-right: 1px solid var(--border);
+    padding: 28px 24px;
+    display: flex; flex-direction: column; gap: 24px;
+    background: var(--surface);
+  }
+
+  .tab-row {
+    display: flex; gap: 6px;
+    background: var(--bg);
+    border-radius: 10px; padding: 4px;
+  }
+  .tab-btn {
+    flex: 1; padding: 8px 4px;
+    background: none; border: none;
+    color: var(--muted); cursor: pointer;
+    font-family: 'Syne', sans-serif;
+    font-size: .75rem; font-weight: 600;
+    border-radius: 7px; transition: all .2s;
+    letter-spacing: .04em;
+  }
+  .tab-btn.active {
+    background: var(--card);
+    color: var(--text);
+  }
+
+  .form-panel { display: none; flex-direction: column; gap: 14px; }
+  .form-panel.active { display: flex; }
+
+  .form-panel h3 {
+    font-size: .8rem; font-weight: 700;
+    letter-spacing: .1em; text-transform: uppercase;
+    color: var(--muted); display: flex; align-items: center; gap: 8px;
+  }
+  .form-panel h3 span { color: var(--accent); }
+
+  label {
+    font-size: .75rem; color: var(--muted);
+    font-weight: 600; letter-spacing: .05em;
+    text-transform: uppercase; margin-bottom: 4px;
+    display: block;
+  }
+
+  input, select {
+    width: 100%; padding: 10px 13px;
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; color: var(--text);
+    font-family: 'DM Mono', monospace; font-size: .85rem;
+    outline: none; transition: border-color .2s;
+  }
+  input:focus, select:focus { border-color: var(--accent2); }
+  select option { background: var(--bg); }
+
+  .btn {
+    padding: 11px 18px;
+    border: none; border-radius: 8px; cursor: pointer;
+    font-family: 'Syne', sans-serif;
+    font-size: .85rem; font-weight: 700;
+    letter-spacing: .04em; transition: all .2s;
+  }
+  .btn-primary {
+    background: var(--accent); color: #0d0f14;
+  }
+  .btn-primary:hover { filter: brightness(1.15); transform: translateY(-1px); }
+  .btn-danger {
+    background: var(--danger); color: #fff;
+  }
+  .btn-danger:hover { filter: brightness(1.15); transform: translateY(-1px); }
+  .btn-warn {
+    background: var(--warn); color: #0d0f14;
+  }
+  .btn-warn:hover { filter: brightness(1.15); transform: translateY(-1px); }
+
+  /* ── Main Content ────────────────────────────────── */
+  section.content {
+    padding: 28px 32px;
+    display: flex; flex-direction: column; gap: 20px;
+  }
+
+  .content-header {
+    display: flex; align-items: center;
+    justify-content: space-between;
+  }
+  .content-header h2 {
+    font-size: 1.3rem; font-weight: 800;
+  }
+  .user-count {
+    font-family: 'DM Mono', monospace;
+    font-size: .8rem; color: var(--muted);
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 5px 14px; border-radius: 20px;
+  }
+
+  /* Toast */
+  #toast {
+    position: fixed; bottom: 24px; right: 24px;
+    padding: 12px 20px; border-radius: 10px;
+    font-size: .85rem; font-weight: 600;
+    font-family: 'DM Mono', monospace;
+    opacity: 0; transform: translateY(10px);
+    transition: all .3s; pointer-events: none;
+    z-index: 999;
+  }
+  #toast.show { opacity: 1; transform: translateY(0); }
+  #toast.success { background: var(--accent); color: #0d0f14; }
+  #toast.error   { background: var(--danger); color: #fff; }
+
+  /* Table */
+  .table-wrap {
+    border: 1px solid var(--border); border-radius: 12px;
+    overflow: hidden; background: var(--card);
+  }
+  table { width: 100%; border-collapse: collapse; }
+  thead tr { background: var(--surface); }
+  thead th {
+    padding: 12px 16px; text-align: left;
+    font-size: .7rem; font-weight: 700;
+    letter-spacing: .1em; text-transform: uppercase;
+    color: var(--muted); border-bottom: 1px solid var(--border);
+    font-family: 'DM Mono', monospace;
+  }
+  tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background .15s;
+  }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: rgba(255,255,255,.03); }
+  tbody td {
+    padding: 13px 16px; font-size: .85rem;
+    font-family: 'DM Mono', monospace;
+    vertical-align: middle;
+  }
+  .td-id { color: var(--muted); font-size: .75rem; }
+  .td-name { font-weight: 600; font-family: 'Syne', sans-serif; }
+  .td-email { color: var(--accent2); }
+
+  .role-badge {
+    display: inline-block;
+    padding: 2px 10px; border-radius: 20px;
+    font-size: .7rem; font-weight: 700;
+    letter-spacing: .06em; text-transform: uppercase;
+  }
+  .role-admin { background: rgba(91,106,240,.2); color: var(--accent2); border: 1px solid var(--accent2); }
+  .role-user  { background: rgba(0,229,160,.1);  color: var(--accent);  border: 1px solid var(--accent); }
+
+  .action-btns { display: flex; gap: 6px; }
+  .action-btn {
+    padding: 5px 12px; border: 1px solid var(--border);
+    border-radius: 6px; cursor: pointer;
+    font-family: 'DM Mono', monospace;
+    font-size: .72rem; font-weight: 500;
+    background: none; color: var(--text); transition: all .2s;
+  }
+  .action-btn:hover { border-color: var(--accent2); color: var(--accent2); }
+  .action-btn.del:hover { border-color: var(--danger); color: var(--danger); }
+
+  .empty-state {
+    padding: 60px 20px; text-align: center;
+    color: var(--muted); font-size: .9rem;
+  }
+  .empty-state .icon { font-size: 2.5rem; margin-bottom: 12px; }
+
+  /* API log */
+  .api-log {
+    border: 1px solid var(--border); border-radius: 12px;
+    background: var(--card); padding: 16px 20px;
+  }
+  .api-log h4 {
+    font-size: .7rem; text-transform: uppercase;
+    letter-spacing: .1em; color: var(--muted);
+    margin-bottom: 10px; font-family: 'DM Mono', monospace;
+  }
+  #log-entries {
+    max-height: 130px; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .log-entry {
+    font-family: 'DM Mono', monospace;
+    font-size: .75rem; color: var(--muted);
+    display: flex; gap: 10px; align-items: flex-start;
+  }
+  .log-entry .method { font-weight: 700; min-width: 55px; }
+  .log-entry .method.POST   { color: var(--accent);  }
+  .log-entry .method.GET    { color: var(--accent2); }
+  .log-entry .method.PUT    { color: var(--warn);    }
+  .log-entry .method.DELETE { color: var(--danger);  }
+  .log-entry .status { color: var(--text); }
+
+  @media (max-width: 800px) {
+    main { grid-template-columns: 1fr; }
+    aside { border-right: none; border-bottom: 1px solid var(--border); }
+    header { padding: 14px 20px; }
+    section.content { padding: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="dot"></div>
+    <h1>User Management API</h1>
+  </div>
+  <span class="badge">Project 3 · DecodeLabs</span>
+</header>
+
+<main>
+  <!-- ── Sidebar ─────────────────────────────────── -->
+  <aside>
+    <div class="tab-row">
+      <button class="tab-btn active" onclick="switchTab('create')">Create</button>
+      <button class="tab-btn"        onclick="switchTab('read')">Read</button>
+      <button class="tab-btn"        onclick="switchTab('update')">Update</button>
+      <button class="tab-btn"        onclick="switchTab('delete')">Delete</button>
+    </div>
+
+    <!-- CREATE -->
+    <div class="form-panel active" id="tab-create">
+      <h3>🟢 <span>C</span>reate User</h3>
+      <div>
+        <label>Name</label>
+        <input id="c-name" type="text" placeholder="Enter name"/>
+      </div>
+      <div>
+        <label>Email</label>
+        <input id="c-email" type="email" placeholder="Enter email"/>
+      </div>
+      <div>
+        <label>Password</label>
+        <input id="c-pass" type="password" placeholder="••••••••"/>
+      </div>
+      <div>
+        <label>Role</label>
+        <select id="c-role">
+          <option value="user">user</option>
+          <option value="admin">admin</option>
+        </select>
+      </div>
+      <button class="btn btn-primary" onclick="createUser()">POST /api/users</button>
+    </div>
+
+    <!-- READ -->
+    <div class="form-panel" id="tab-read">
+      <h3>🔵 <span>R</span>ead User</h3>
+      <div>
+        <label>User ID (leave blank for all)</label>
+        <input id="r-id" type="number" placeholder="e.g. 1"/>
+      </div>
+      <button class="btn btn-primary" style="background:var(--accent2);color:#fff"
+              onclick="readUser()">GET /api/users</button>
+    </div>
+
+    <!-- UPDATE -->
+    <div class="form-panel" id="tab-update">
+      <h3>🟡 <span>U</span>pdate User</h3>
+      <div>
+        <label>User ID *</label>
+        <input id="u-id" type="number" placeholder="e.g. 2"/>
+      </div>
+      <div>
+        <label>New Name</label>
+        <input id="u-name" type="text" placeholder="optional"/>
+      </div>
+      <div>
+        <label>New Email</label>
+        <input id="u-email" type="email" placeholder="optional"/>
+      </div>
+      <div>
+        <label>New Role</label>
+        <select id="u-role">
+          <option value="">— no change —</option>
+          <option value="user">user</option>
+          <option value="admin">admin</option>
+        </select>
+      </div>
+      <button class="btn btn-warn" onclick="updateUser()">PUT /api/users/:id</button>
+    </div>
+
+    <!-- DELETE -->
+    <div class="form-panel" id="tab-delete">
+      <h3>🔴 <span>D</span>elete User</h3>
+      <div>
+        <label>User ID *</label>
+        <input id="d-id" type="number" placeholder="e.g. 3"/>
+      </div>
+      <button class="btn btn-danger" onclick="deleteUser()">DELETE /api/users/:id</button>
+    </div>
+  </aside>
+
+  <!-- ── Content ─────────────────────────────────── -->
+  <section class="content">
+    <div class="content-header">
+      <h2>Users Table</h2>
+      <span class="user-count" id="user-count">— records</span>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Role</th>
+            <th>Created</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="users-tbody">
+          <tr>
+            <td colspan="6">
+              <div class="empty-state">
+                <div class="icon">🗄️</div>
+                <p>Start your backend server, then hit Read to load users.</p>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="api-log">
+      <h4>▸ API Request Log</h4>
+      <div id="log-entries">
+        <div class="log-entry">
+          <span class="method GET">GET</span>
+          <span class="status">Waiting for requests…</span>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="toast"></div>
+
+<script>
+  const API = 'http://localhost:5000/api/users';
+
+  // ── Tab switching ─────────────────────────────────
+  function switchTab(name) {
+    document.querySelectorAll('.form-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    event.target.classList.add('active');
+  }
+
+  // ── Toast ─────────────────────────────────────────
+  function showToast(msg, type = 'success') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'show ' + type;
+    setTimeout(() => { t.className = ''; }, 3000);
+  }
+
+  // ── Log ───────────────────────────────────────────
+  function addLog(method, endpoint, status) {
+    const el = document.getElementById('log-entries');
+    const entry = document.createElement('div');
+    entry.className = 'log-entry';
+    entry.innerHTML = `
+      <span class="method ${method}">${method}</span>
+      <span>${endpoint}</span>
+      <span class="status">→ ${status}</span>
+    `;
+    el.prepend(entry);
+  }
+
+  // ── Render table ─────────────────────────────────
+  function renderTable(users) {
+    const tbody = document.getElementById('users-tbody');
+    document.getElementById('user-count').textContent = users.length + ' records';
+
+    if (users.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="6">
+        <div class="empty-state"><div class="icon">📭</div><p>No users found.</p></div>
+      </td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = users.map(u => `
+      <tr>
+        <td class="td-id">#${u.id}</td>
+        <td class="td-name">${u.name}</td>
+        <td class="td-email">${u.email}</td>
+        <td><span class="role-badge role-${u.role}">${u.role}</span></td>
+        <td>${new Date(u.created_at).toLocaleDateString()}</td>
+        <td>
+          <div class="action-btns">
+            <button class="action-btn" onclick="prefillUpdate(${u.id},'${u.name}','${u.email}','${u.role}')">Edit</button>
+            <button class="action-btn del" onclick="quickDelete(${u.id})">Delete</button>
+          </div>
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  // ── CRUD Operations ───────────────────────────────
+
+  async function createUser() {
+    const body = {
+      name:     document.getElementById('c-name').value.trim(),
+      email:    document.getElementById('c-email').value.trim(),
+      password: document.getElementById('c-pass').value,
+      role:     document.getElementById('c-role').value,
+    };
+    try {
+      const res  = await fetch(API, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+      const data = await res.json();
+      addLog('POST', '/api/users', res.status);
+      if (data.success) { showToast('✅ User created!'); readUser(); }
+      else               showToast('❌ ' + data.message, 'error');
+    } catch { showToast('❌ Cannot reach server. Is it running?', 'error'); addLog('POST', '/api/users', 'FAILED'); }
+  }
+
+  async function readUser() {
+    const id  = document.getElementById('r-id').value.trim();
+    const url = id ? `${API}/${id}` : API;
+    try {
+      const res  = await fetch(url);
+      const data = await res.json();
+      addLog('GET', id ? `/api/users/${id}` : '/api/users', res.status);
+      if (data.success) {
+        const users = data.data ? (Array.isArray(data.data) ? data.data : [data.data]) : [];
+        renderTable(users);
+        showToast(`📋 Loaded ${users.length} user(s)`);
+      } else {
+        showToast('❌ ' + data.message, 'error');
+      }
+    } catch { showToast('❌ Cannot reach server. Is it running?', 'error'); addLog('GET', url, 'FAILED'); }
+  }
+
+  async function updateUser() {
+    const id    = document.getElementById('u-id').value.trim();
+    const name  = document.getElementById('u-name').value.trim();
+    const email = document.getElementById('u-email').value.trim();
+    const role  = document.getElementById('u-role').value;
+    if (!id) { showToast('❌ Enter a User ID to update', 'error'); return; }
+    const body = {};
+    if (name)  body.name  = name;
+    if (email) body.email = email;
+    if (role)  body.role  = role;
+    try {
+      const res  = await fetch(`${API}/${id}`, { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+      const data = await res.json();
+      addLog('PUT', `/api/users/${id}`, res.status);
+      if (data.success) { showToast('✏️ User updated!'); readUser(); }
+      else               showToast('❌ ' + data.message, 'error');
+    } catch { showToast('❌ Cannot reach server.', 'error'); }
+  }
+
+  async function deleteUser() {
+    const id = document.getElementById('d-id').value.trim();
+    if (!id) { showToast('❌ Enter a User ID to delete', 'error'); return; }
+    try {
+      const res  = await fetch(`${API}/${id}`, { method:'DELETE' });
+      const data = await res.json();
+      addLog('DELETE', `/api/users/${id}`, res.status);
+      if (data.success) { showToast('🗑️ User deleted!', 'success'); readUser(); }
+      else               showToast('❌ ' + data.message, 'error');
+    } catch { showToast('❌ Cannot reach server.', 'error'); }
+  }
+
+  // Quick actions from table rows
+  function quickDelete(id) {
+    document.getElementById('d-id').value = id;
+    switchTab('delete');
+    setTimeout(() => deleteUser(), 200);
+  }
+  function prefillUpdate(id, name, email, role) {
+    document.getElementById('u-id').value    = id;
+    document.getElementById('u-name').value  = name;
+    document.getElementById('u-email').value = email;
+    document.getElementById('u-role').value  = role;
+    switchTab('update');
+  }
+
+  // Load all users on page open
+  window.addEventListener('load', readUser);
+</script>
+</body>
+</html>

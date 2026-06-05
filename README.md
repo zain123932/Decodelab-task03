@@ -93,7 +93,7 @@ CREATE TABLE users (
 
 ### 1. Clone the repository
 ```bash
-git clone https://github.com/your-username/user-management.git
+git clone https://github.com/zain123932/Decodelab-task03.git
 cd user-management
 ```
 

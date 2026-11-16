@@ -140,7 +140,7 @@ Server runs at: `http://localhost:5000`
 - Building RESTful APIs with Express.js
 - Mapping CRUD to HTTP methods (POST/GET/PUT/DELETE)
 - Preventing SQL Injection with parameterized queries
-- Hashing passwords securely before storage
+- Hashing passwords securely before storage.
 
 ---
 
